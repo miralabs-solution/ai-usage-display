@@ -43,6 +43,7 @@ struct Window {
 struct Provider {
   char name[12] = "";
   bool ok = false;
+  bool absent = false;  // not installed / never used: normal, not a failure
   long updatedAt = 0;
   Window fiveHour, weekly;
 };
@@ -325,6 +326,13 @@ static void cardGeom(int i, int &x, int &w) {
 }
 static const int CARD_Y = 34, CARD_H = 180;
 
+// Shown in place of a percentage. Most people use one or two of the three providers, so a
+// card with nothing in it is the normal state: it reads as "nothing set up here", in the same
+// dim grey as the other secondary text. A provider that IS installed but failed gets the
+// louder word, because that one is worth looking into.
+static const char *TEXT_ABSENT = "n/a";
+static const char *TEXT_ERROR = "ERR";
+
 static void drawCard(int i) {
   int cardX, w;
   cardGeom(i, cardX, w);
@@ -344,9 +352,9 @@ static void drawCard(int i) {
     int ry = 72;
     if (!p.ok) {
       drawRing(cx, ry, 34, 7, 0, C_STALE, C_CARD);
-      g->setTextColor(C_RED, C_CARD);
+      g->setTextColor(p.absent ? C_DIM : C_AMBER, C_CARD);
       g->setTextDatum(MC_DATUM);
-      g->drawString("ERR", cx, ry);
+      g->drawString(p.absent ? TEXT_ABSENT : TEXT_ERROR, cx, ry);
       return;
     }
     Window f = effective(p.fiveHour), wk = effective(p.weekly);
@@ -389,7 +397,8 @@ static void drawCard(int i) {
   });
 }
 
-static void drawDetailCard(int col, const char *label, const Window &win, Brand b, bool stale, bool ok) {
+static void drawDetailCard(int col, const char *label, const Window &win, Brand b, bool stale, bool ok,
+                           bool absent) {
   const int w = 148;
   region(8 + col * 156, CARD_Y, w, CARD_H, [&] {
     int cx = w / 2;
@@ -401,8 +410,8 @@ static void drawDetailCard(int col, const char *label, const Window &win, Brand 
     int ry = 74;
     if (!ok) {
       drawRing(cx, ry, 44, 9, 0, C_STALE, C_CARD);
-      g->setTextColor(C_RED, C_CARD);
-      g->drawString("ERR", cx, ry);
+      g->setTextColor(absent ? C_DIM : C_AMBER, C_CARD);
+      g->drawString(absent ? TEXT_ABSENT : TEXT_ERROR, cx, ry);
       return;
     }
     Window e = effective(win);
@@ -435,8 +444,8 @@ static void drawBody() {
     const Provider &p = providers[detailIdx];
     Brand b = brandOf(p);
     bool stale = isStale(p);
-    drawDetailCard(0, "5-HOUR", p.fiveHour, b, stale, p.ok);
-    drawDetailCard(1, "WEEKLY", p.weekly, b, stale, p.ok);
+    drawDetailCard(0, "5-HOUR", p.fiveHour, b, stale, p.ok, p.absent);
+    drawDetailCard(1, "WEEKLY", p.weekly, b, stale, p.ok, p.absent);
   } else {
     for (int i = 0; i < providerCount; i++) drawCard(i);
   }
@@ -751,6 +760,7 @@ static void applyUsage(JsonVariantConst doc) {
     Provider &dst = providers[providerCount++];
     strlcpy(dst.name, p["name"] | "?", sizeof dst.name);
     dst.ok = p["ok"] | false;
+    dst.absent = p["absent"] | false;
     dst.updatedAt = p["updated_at"] | 0L;
     readWindow(p["five_hour"], dst.fiveHour);
     readWindow(p["weekly"], dst.weekly);

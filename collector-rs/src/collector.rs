@@ -16,8 +16,23 @@ pub struct Collector {
 fn safe(name: &str, f: impl FnOnce() -> io::Result<Value>) -> Value {
     match f() {
         Ok(v) => merge(json!({"name": name, "ok": true}), v),
-        Err(e) => json!({"name": name, "ok": false, "error": clip_err(e)}),
+        Err(e) => not_ok(name, clip_err(e)),
     }
+}
+
+/// Most people use one or two of the three. A provider that is simply not installed is the
+/// normal state, not a failure, and the display says so differently — so tell it which this is.
+/// Sniffing the message is crude, but the alternative is an error type threaded through every
+/// reader for one bit of information.
+fn absent(err: &str) -> bool {
+    let e = err.to_ascii_lowercase();
+    ["not found", "no such file", "no rate_limits", "no cachedusageutilization"]
+        .iter()
+        .any(|m| e.contains(m))
+}
+
+fn not_ok(name: &str, err: String) -> Value {
+    json!({"name": name, "ok": false, "absent": absent(&err), "error": err})
 }
 
 fn merge(mut base: Value, extra: Value) -> Value {
@@ -46,7 +61,7 @@ impl Collector {
                     providers.push(merge(json!({"name": "AGY 3P", "ok": true}), third));
                 }
             }
-            Err(e) => providers.push(json!({"name": "GEMINI", "ok": false, "error": clip_err(e)})),
+            Err(e) => providers.push(not_ok("GEMINI", clip_err(e))),
         }
         *self.providers.lock().unwrap() = providers;
     }

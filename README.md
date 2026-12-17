@@ -69,6 +69,16 @@ Installing with a coding agent: **[AGENTS.md](AGENTS.md)**.
 | **Codex** | `codex app-server` over JSON-RPC. Falls back to the newest `rate_limits` in `~/.codex/sessions/` |
 | **Antigravity** | `agy usage --json` |
 
+You do not need all three. A provider you have not installed shows a quiet `n/a` rather than
+an error — nothing is wrong, there is just nothing to show:
+
+<p align="center">
+  <img src="docs/img/screen-unavailable.svg" alt="The same display with Antigravity not installed: its card reads n/a in grey" width="560">
+</p>
+
+A provider that *is* installed but failed shows `ERR` in amber instead, because that one is
+worth looking into. `ai-usage status` prints the reason either way.
+
 Claude only reports its quota **while Claude Code is running**, so that card goes grey and says
 "data N m old" after a quiet spell. The number is still correct — it cannot change while nothing
 is running. Codex and Antigravity are polled every 60 seconds.
