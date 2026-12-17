@@ -4,7 +4,7 @@
 use crate::util::*;
 use serde_json::{json, Value};
 use std::fs;
-use std::io::{self, BufRead, BufReader, Write};
+use std::io::{self, BufRead, BufReader, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::mpsc;
@@ -198,9 +198,23 @@ fn codex_from_sessions() -> io::Result<Value> {
     files.sort_by_key(|f| std::cmp::Reverse(f.0));
 
     for (mtime, path) in files.into_iter().take(5) {
-        let Ok(f) = fs::File::open(&path) else { continue };
+        let Ok(mut f) = fs::File::open(&path) else { continue };
+        // Session logs reach hundreds of MB, and this fallback runs every refresh for as long
+        // as Codex is gone. rate_limits events recur, so the tail holds the one we want.
+        const TAIL: u64 = 1 << 20;
+        let size = f.metadata().map(|m| m.len()).unwrap_or(0);
+        let mut partial_first_line = false;
+        if size > TAIL {
+            if f.seek(SeekFrom::Start(size - TAIL)).is_err() {
+                continue;
+            }
+            partial_first_line = true; // the seek landed mid-line
+        }
         let mut last: Option<String> = None;
-        for line in BufReader::new(f).lines().map_while(Result::ok) {
+        for (i, line) in BufReader::new(f).lines().map_while(Result::ok).enumerate() {
+            if i == 0 && partial_first_line {
+                continue;
+            }
             if line.contains("\"rate_limits\"") {
                 last = Some(line);
             }

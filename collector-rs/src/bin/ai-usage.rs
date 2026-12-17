@@ -416,9 +416,8 @@ fn cmd_flash(text_only_logos: bool) -> io::Result<i32> {
     Ok(0)
 }
 
-/// Wipe the board, NVS included. Reflashing alone keeps NVS, which holds the WiFi name and
-/// password entered during phone setup plus the last collector address — so a board that was
-/// ever set up carries those to whoever gets it next.
+/// Wipe the board, NVS included: reflashing keeps NVS, so the WiFi name and password entered
+/// during setup would travel with a board you hand on.
 fn cmd_erase(yes: bool) -> io::Result<i32> {
     let repo = repo_root()?;
     if which("pio").is_none() {
@@ -505,8 +504,7 @@ fn cmd_uninstall(yes: bool) -> io::Result<i32> {
         std::fs::remove_file(&log)?;
         ok(format!("removed {}", log.display()));
     }
-    // The statusLine entry points at a binary this command just deleted. Leaving it would make
-    // Claude Code run a missing command on every refresh, so offer to take back what we added.
+    // Left in place, Claude Code would run a missing command on every refresh.
     if let Some(c) = claude_statusline_setting()? {
         if c.contains("claude-statusline") {
             warn("~/.claude/settings.json still points statusLine at the binary just removed");

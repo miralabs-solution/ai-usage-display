@@ -20,10 +20,8 @@ fn safe(name: &str, f: impl FnOnce() -> io::Result<Value>) -> Value {
     }
 }
 
-/// Most people use one or two of the three. A provider that is simply not installed is the
-/// normal state, not a failure, and the display says so differently — so tell it which this is.
-/// Sniffing the message is crude, but the alternative is an error type threaded through every
-/// reader for one bit of information.
+/// Not installed is the normal state, not a failure, and the display shows it differently.
+/// Sniffing the message is crude; the alternative is an error type through every reader.
 fn absent(err: &str) -> bool {
     let e = err.to_ascii_lowercase();
     ["not found", "no such file", "no rate_limits", "no cachedusageutilization"]

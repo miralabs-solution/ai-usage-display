@@ -214,9 +214,7 @@ static void drawUsb(int cx, int by, uint16_t c, uint16_t bg) {
 
 
 // Simplified marks drawn with primitives (not the official logos).
-// Build with -DTEXT_ONLY_LOGOS=1 to draw a plain brand-coloured dot instead: no mark that
-// resembles anyone's logo. Worth doing on hardware you sell; the provider name is still
-// written next to it, which is ordinary descriptive use.
+// -DTEXT_ONLY_LOGOS=1 draws a plain brand-coloured dot instead, for hardware you sell.
 static void drawLogo(Brand b, int cx, int cy, uint16_t bg) {
   uint16_t c = brandColour(b);
 #ifdef TEXT_ONLY_LOGOS
@@ -326,10 +324,8 @@ static void cardGeom(int i, int &x, int &w) {
 }
 static const int CARD_Y = 34, CARD_H = 180;
 
-// Shown in place of a percentage. Most people use one or two of the three providers, so a
-// card with nothing in it is the normal state: it reads as "nothing set up here", in the same
-// dim grey as the other secondary text. A provider that IS installed but failed gets the
-// louder word, because that one is worth looking into.
+// Most people use one or two of the three, so an empty card is normal, not a fault: it stays
+// dim. Only a provider that is installed and failing gets the louder word.
 static const char *TEXT_ABSENT = "n/a";
 static const char *TEXT_ERROR = "ERR";
 
@@ -491,11 +487,8 @@ static void message(const char *line1, const char *line2 = nullptr) {
 }
 
 // Setup screen: steps on the left, a QR code that joins the setup WiFi on the right.
-// Setup-AP password. 8 numeric digits is only ~26.6 bits: an attacker in range can record
-// the WPA2 handshake and brute-force it offline, then decrypt the session in which the user
-// types their own WiFi password into the portal. 12 characters from a 30-symbol alphabet is
-// ~59 bits, which puts that out of reach. 0/O/1/I/l are left out so it can still be typed
-// from the screen; the QR code carries it anyway.
+// Setup-AP password, ~59 bits. Short enough to brute-force from a captured handshake and an
+// attacker could decrypt the session the user types their own WiFi password into.
 static char apPass[13];
 static void drawSetupScreen() {
   g = &tft;
@@ -540,11 +533,10 @@ static void drawSetupScreen() {
 }
 
 static void configurePortal(WiFiManager &wm) {
-  static const char ALPHABET[] = "abcdefghjkmnpqrstuvwxyz23456789";  // 30 symbols, no look-alikes
+  static const char ALPHABET[] = "abcdefghjkmnpqrstuvwxyz23456789";  // no 0/O/1/I/l: it is read off the screen
   const size_t n = sizeof ALPHABET - 1;
   for (size_t i = 0; i < sizeof apPass - 1; i++) {
-    // Rejection sampling: esp_random() is uniform over 2^32, and 2^32 % 30 != 0, so taking
-    // the modulo of every draw would bias the first few symbols.
+    // Rejection sampling: 2^32 % 30 != 0, so a plain modulo would favour the first symbols.
     uint32_t limit = UINT32_MAX - (UINT32_MAX % n);
     uint32_t r;
     do { r = esp_random(); } while (r >= limit);
@@ -725,21 +717,17 @@ static bool fetchUsage() {
     }
     return false;
   }
-  // A host on the LAN answering the mDNS query could send an unbounded body; the board has
-  // ~190 KB of usable heap, so read nothing that could not be a real document.
+  // Any host on the LAN can answer the mDNS query. getString() reads the body before anything
+  // can measure it, so check the length first; -1 means chunked, which the collector never is.
   const int MAX_BODY = 8 * 1024;
   int len = http.getSize();
-  if (len > MAX_BODY) {
-    Serial.printf("body too large (%d)\n", len);
+  if (len < 0 || len > MAX_BODY) {
+    Serial.printf("refusing body, length %d\n", len);
     http.end();
     return false;
   }
   String body = http.getString();
   http.end();
-  if (body.length() > MAX_BODY) {  // chunked replies report length -1
-    Serial.println("body too large (chunked)");
-    return false;
-  }
 
   JsonDocument doc;
   DeserializationError err = deserializeJson(doc, body);
