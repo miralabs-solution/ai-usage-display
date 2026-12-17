@@ -85,5 +85,6 @@ For Codex or Antigravity, check you are still signed in to that CLI.
 (`tail -f ~/.cache/ai-usage/board.log`); adjust `TS_MINX / TS_MAXX / TS_MINY / TS_MAXY` in
 `firmware/src/main.cpp`.
 
-**Removing it all** — `./uninstall.sh`, then take `statusLine` back out of
-`~/.claude/settings.json`.
+**Removing it all** — `./uninstall.sh` (or `ai-usage uninstall`). It removes the service, the
+binaries and the cache, and offers to take its own `statusLine` entry back out of
+`~/.claude/settings.json`, backing the file up first. It never touches anything else in there.

@@ -13,8 +13,9 @@ USB serial, and optionally over the LAN.
 
 1. **Never put a real WiFi password, token or API key into any file.** None are needed. If the
    user offers one, tell them it is not required.
-2. **Do not edit `~/.claude/settings.json` or VS Code settings without asking.** Step 3 below
-   changes the user's own tooling. Show them the diff and let them decide. Back it up first.
+2. **Do not edit `~/.claude/settings.json` or VS Code settings without asking.** `ai-usage`
+   asks before adding its `statusLine` entry and before taking it back out, and writes a backup
+   either way. Do not edit that file by hand around it.
 3. **Do not run `sudo`.** Nothing here needs it. If something seems to, stop and report.
 4. **Do not flash the board without confirming** which serial port is the board. Flashing an
    unknown device is destructive.

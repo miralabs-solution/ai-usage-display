@@ -373,6 +373,21 @@ fn set_claude_statusline() -> io::Result<()> {
     Ok(())
 }
 
+/// Remove only the entry `install` added, leaving the rest of the settings untouched.
+fn clear_claude_statusline() -> io::Result<()> {
+    let p = claude_settings();
+    let backup = p.with_extension("json.backup-ai-usage");
+    std::fs::copy(&p, &backup)?;
+    ok(format!("backup: {}", backup.display()));
+    let mut v: Value = serde_json::from_str(&std::fs::read_to_string(&p)?)?;
+    if let Some(o) = v.as_object_mut() {
+        o.remove("statusLine");
+    }
+    std::fs::write(&p, serde_json::to_string_pretty(&v)? + "\n")?;
+    ok("statusLine removed");
+    Ok(())
+}
+
 fn cmd_flash(text_only_logos: bool) -> io::Result<i32> {
     let repo = repo_root()?;
     if which("pio").is_none() {
@@ -453,9 +468,18 @@ fn cmd_uninstall(yes: bool) -> io::Result<i32> {
         std::fs::remove_dir_all(&cache)?;
         ok(format!("removed {}", cache.display()));
     }
+    // The statusLine entry points at a binary this command just deleted. Leaving it would make
+    // Claude Code run a missing command on every refresh, so offer to take back what we added.
     if let Some(c) = claude_statusline_setting()? {
         if c.contains("claude-statusline") {
-            warn("still set by hand: remove \"statusLine\" from ~/.claude/settings.json");
+            warn("~/.claude/settings.json still points statusLine at the binary just removed");
+            if confirm("Remove that statusLine entry too?", yes) {
+                clear_claude_statusline()?;
+            } else {
+                warn("left in place — Claude Code will fail to run it until you remove it");
+            }
+        } else {
+            ok("left your own statusLine command alone");
         }
     }
     warn("if you used it: remove \"claudeCode.claudeProcessWrapper\" from VS Code settings");
