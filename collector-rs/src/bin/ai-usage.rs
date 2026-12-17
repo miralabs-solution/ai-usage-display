@@ -416,6 +416,36 @@ fn cmd_flash(text_only_logos: bool) -> io::Result<i32> {
     Ok(0)
 }
 
+/// Wipe the board, NVS included. Reflashing alone keeps NVS, which holds the WiFi name and
+/// password entered during phone setup plus the last collector address — so a board that was
+/// ever set up carries those to whoever gets it next.
+fn cmd_erase(yes: bool) -> io::Result<i32> {
+    let repo = repo_root()?;
+    if which("pio").is_none() {
+        bad("pio not found — brew install platformio");
+        return Ok(1);
+    }
+    match serial_ports().as_slice() {
+        [] => {
+            bad("no serial device found — plug the board in");
+            return Ok(1);
+        }
+        ports => {
+            for p in ports {
+                println!("    port: {p}");
+            }
+        }
+    }
+    warn("this erases the firmware AND the saved WiFi credentials; the screen goes dark");
+    if !confirm("Erase the board?", yes) {
+        say("Nothing erased.");
+        return Ok(0);
+    }
+    run_live("pio", &["run", "-t", "erase"], Some(&repo.join("firmware")))?;
+    say("Board erased. Nothing of yours is left on it; `ai-usage flash` puts the firmware back.");
+    Ok(0)
+}
+
 fn cmd_status() -> io::Result<i32> {
     if agent_loaded() {
         ok("launchd agent is loaded");
@@ -518,6 +548,7 @@ COMMANDS:
     doctor        Check this machine before installing; changes nothing
     install       Build, install and start the collector
     flash         Build and upload the firmware to the board
+    erase         Wipe the board, saved WiFi included — do this before giving one away
     status        Is it running, and what is it showing?
     logs          Follow the collector log (--board for the board's own log)
     uninstall     Remove everything it installed
@@ -544,6 +575,7 @@ fn main() {
         "doctor" => cmd_doctor(),
         "install" => cmd_install(yes, has("--flash"), has("--text-only-logos")),
         "flash" => cmd_flash(has("--text-only-logos")),
+        "erase" => cmd_erase(yes),
         "status" => cmd_status(),
         "logs" => cmd_logs(has("--board")),
         "uninstall" => cmd_uninstall(yes),

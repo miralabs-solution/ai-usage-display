@@ -482,7 +482,12 @@ static void message(const char *line1, const char *line2 = nullptr) {
 }
 
 // Setup screen: steps on the left, a QR code that joins the setup WiFi on the right.
-static char apPass[9];
+// Setup-AP password. 8 numeric digits is only ~26.6 bits: an attacker in range can record
+// the WPA2 handshake and brute-force it offline, then decrypt the session in which the user
+// types their own WiFi password into the portal. 12 characters from a 30-symbol alphabet is
+// ~59 bits, which puts that out of reach. 0/O/1/I/l are left out so it can still be typed
+// from the screen; the QR code carries it anyway.
+static char apPass[13];
 static void drawSetupScreen() {
   g = &tft;
   tft.fillScreen(C_BG);
@@ -501,12 +506,12 @@ static void drawSetupScreen() {
   tft.drawString("password", 26, 98);
   useFont(NotoSansSemi14);
   tft.setTextColor(C_TEXT, C_BG);
-  tft.drawString(apPass, 92, 98);
+  tft.drawString(apPass, 26, 118);
   useFont(NotoSans14);
   tft.setTextColor(C_DIM, C_BG);
-  tft.drawString("2. The setup page opens", 12, 126);
-  tft.drawString("3. Pick your 2.4 GHz WiFi", 12, 148);
-  tft.drawString("    and enter its password", 12, 166);
+  tft.drawString("2. The setup page opens", 12, 144);
+  tft.drawString("3. Pick your 2.4 GHz WiFi", 12, 166);
+  tft.drawString("    and enter its password", 12, 184);
   tft.setTextColor(C_CORNER, C_BG);
   tft.drawString("No page? open 192.168.4.1", 12, 206);
 
@@ -526,7 +531,17 @@ static void drawSetupScreen() {
 }
 
 static void configurePortal(WiFiManager &wm) {
-  snprintf(apPass, sizeof apPass, "%08lu", (unsigned long)(esp_random() % 100000000UL));
+  static const char ALPHABET[] = "abcdefghjkmnpqrstuvwxyz23456789";  // 30 symbols, no look-alikes
+  const size_t n = sizeof ALPHABET - 1;
+  for (size_t i = 0; i < sizeof apPass - 1; i++) {
+    // Rejection sampling: esp_random() is uniform over 2^32, and 2^32 % 30 != 0, so taking
+    // the modulo of every draw would bias the first few symbols.
+    uint32_t limit = UINT32_MAX - (UINT32_MAX % n);
+    uint32_t r;
+    do { r = esp_random(); } while (r >= limit);
+    apPass[i] = ALPHABET[r % n];
+  }
+  apPass[sizeof apPass - 1] = 0;
   wm.setDebugOutput(false);  // its log prints the SSID
   wm.setTitle("MiraLabs AI usage");
   wm.setClass("invert");  // dark page
@@ -701,8 +716,21 @@ static bool fetchUsage() {
     }
     return false;
   }
+  // A host on the LAN answering the mDNS query could send an unbounded body; the board has
+  // ~190 KB of usable heap, so read nothing that could not be a real document.
+  const int MAX_BODY = 8 * 1024;
+  int len = http.getSize();
+  if (len > MAX_BODY) {
+    Serial.printf("body too large (%d)\n", len);
+    http.end();
+    return false;
+  }
   String body = http.getString();
   http.end();
+  if (body.length() > MAX_BODY) {  // chunked replies report length -1
+    Serial.println("body too large (chunked)");
+    return false;
+  }
 
   JsonDocument doc;
   DeserializationError err = deserializeJson(doc, body);

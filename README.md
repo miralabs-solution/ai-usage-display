@@ -42,6 +42,7 @@ Afterwards the same tool manages it:
 ai-usage status      # is it running, and what is it showing?
 ai-usage doctor      # check this machine; changes nothing
 ai-usage flash       # re-flash the board
+ai-usage erase       # wipe the board, saved WiFi included
 ai-usage logs        # follow the collector log (--board for the board's own)
 ai-usage uninstall   # remove everything it installed
 ```
@@ -71,6 +72,23 @@ Installing with a coding agent: **[AGENTS.md](AGENTS.md)**.
 Claude only reports its quota **while Claude Code is running**, so that card goes grey and says
 "data N m old" after a quiet spell. The number is still correct — it cannot change while nothing
 is running. Codex and Antigravity are polled every 60 seconds.
+
+## Security
+
+- **No credentials anywhere.** The project holds no API keys and asks for none. Each provider
+  CLI handles its own authentication; the collector only reads what those tools already keep
+  on your machine, and takes the quota fields alone — the Claude reader skips the account id
+  sitting next to them in the same file.
+- **Nothing is sent anywhere.** The collector talks to localhost, your LAN and the USB cable.
+  There is no telemetry, no upload, no outbound request of any kind.
+- **`/usage.json` has no authentication** and binds to all interfaces so the board can reach it
+  over WiFi. It carries quota percentages and reset times, nothing else. If you only ever use
+  USB, run the collector with `--host 127.0.0.1` and nothing is exposed at all.
+- **A board remembers the WiFi you set up on it.** The credentials live in NVS in the clear and
+  survive a reflash, so `ai-usage flash` alone does not remove them. Before you hand a board to
+  anyone, run **`ai-usage erase`**, which wipes NVS too.
+- The setup access point uses a 12-character random password (~59 bits) from the ESP32 hardware
+  RNG, so the short window it is open cannot be brute-forced from the handshake.
 
 ## Before you give one to someone else
 
