@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" width="640" height="480" role="img" aria-label="AI usage display screen">
+<style>text{font-family:"Noto Sans",system-ui,sans-serif}</style>
+<rect width="320" height="240" rx="6" fill="#0B0D10"/>
+<text x="10" y="21" font-size="12" fill="#7D838C">Wed 17 Dec</text>
+<text x="292" y="21" font-size="12" fill="#7D838C" text-anchor="end">12:34</text>
+<g stroke="#3DDC84" stroke-width="1.6" fill="none"><path d="M300 21v-6"/><path d="M296 15h8v-4h-8z" fill="#3DDC84"/><path d="M298 11V8M302 11V8"/></g>
+<rect x="8" y="34" width="97" height="180" rx="10" fill="#15181D"/>
+<circle cx="24" cy="51" r="7" fill="#D97757"/>
+<text x="38" y="55" font-size="12" font-weight="600" fill="#E8EAED">CLAUDE</text>
+<circle cx="56" cy="106" r="34" fill="none" stroke="#262A31" stroke-width="7"/><circle cx="56" cy="106" r="34" fill="none" stroke="#D97757" stroke-width="7" stroke-linecap="round" stroke-dasharray="89.72 213.63" transform="rotate(-90 56 106)"/>
+<text x="56" y="113" font-size="22" font-weight="700" fill="#E8EAED" text-anchor="middle">42%</text>
+<text x="56" y="125" font-size="9" fill="#5A606A" text-anchor="middle">5h</text>
+<text x="56" y="162" font-size="12" fill="#9AA0A8" text-anchor="middle">in 3h 12m</text>
+<text x="16" y="188" font-size="12" fill="#9AA0A8">week</text>
+<text x="97" y="188" font-size="12" font-weight="600" fill="#E8EAED" text-anchor="end">11%</text>
+<rect x="16" y="198" width="81" height="5" rx="2" fill="#262A31"/>
+<rect x="16" y="198" width="8" height="5" rx="2" fill="#D97757"/>
+<rect x="111" y="34" width="97" height="180" rx="10" fill="#15181D"/>
+<circle cx="127" cy="51" r="7" fill="#3FC1A5"/>
+<text x="141" y="55" font-size="12" font-weight="600" fill="#E8EAED">CODEX</text>
+<circle cx="159" cy="106" r="34" fill="none" stroke="#262A31" stroke-width="7"/><circle cx="159" cy="106" r="34" fill="none" stroke="#3FC1A5" stroke-width="7" stroke-linecap="round" stroke-dasharray="17.09 213.63" transform="rotate(-90 159 106)"/>
+<text x="159" y="113" font-size="22" font-weight="700" fill="#E8EAED" text-anchor="middle">8%</text>
+<text x="159" y="125" font-size="9" fill="#5A606A" text-anchor="middle">5h</text>
+<text x="159" y="162" font-size="12" fill="#9AA0A8" text-anchor="middle">in 4h 48m</text>
+<text x="119" y="188" font-size="12" fill="#9AA0A8">week</text>
+<text x="200" y="188" font-size="12" font-weight="600" fill="#E8EAED" text-anchor="end">3%</text>
+<rect x="119" y="198" width="81" height="5" rx="2" fill="#262A31"/>
+<rect x="119" y="198" width="4" height="5" rx="2" fill="#3FC1A5"/>
+<rect x="214" y="34" width="97" height="180" rx="10" fill="#15181D"/>
+<circle cx="230" cy="51" r="7" fill="#6E9BFF"/>
+<text x="244" y="55" font-size="12" font-weight="600" fill="#E8EAED">GEMINI</text>
+<circle cx="262" cy="106" r="34" fill="none" stroke="#262A31" stroke-width="7"/><circle cx="262" cy="106" r="34" fill="none" stroke="#6E9BFF" stroke-width="7" stroke-linecap="round" stroke-dasharray="143.13 213.63" transform="rotate(-90 262 106)"/>
+<text x="262" y="113" font-size="22" font-weight="700" fill="#E8EAED" text-anchor="middle">67%</text>
+<text x="262" y="125" font-size="9" fill="#5A606A" text-anchor="middle">5h</text>
+<text x="262" y="162" font-size="12" fill="#9AA0A8" text-anchor="middle">in 1h 05m</text>
+<text x="222" y="188" font-size="12" fill="#9AA0A8">week</text>
+<text x="303" y="188" font-size="12" font-weight="600" fill="#E8EAED" text-anchor="end">24%</text>
+<rect x="222" y="198" width="81" height="5" rx="2" fill="#262A31"/>
+<rect x="222" y="198" width="19" height="5" rx="2" fill="#6E9BFF"/>
+<text x="10" y="232" font-size="12" fill="#7D838C">by MiraLabs</text>
+<text x="310" y="232" font-size="12" fill="#7D838C" text-anchor="end">updated 12:34</text>
+</svg>

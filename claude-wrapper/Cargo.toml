@@ -1,0 +1,17 @@
+[package]
+name = "claude-usage-wrapper"
+version = "0.1.0"
+edition = "2021"
+description = "Runs Claude Code for the VS Code extension and saves only its quota windows for the AI usage display"
+
+[dependencies]
+libc = "0.2"
+serde_json = "1"
+signal-hook = "0.3"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

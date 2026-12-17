@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.miralabs.ai-usage</string>
+  <key>ProgramArguments</key>
+  <array>
+    <!-- Built from collector-rs/. install.sh replaces __HOME__ with the real home path. -->
+    <string>__HOME__/.local/bin/ai-usage-collector</string>
+    <string>--port</string><string>8765</string>
+    <string>--interval</string><string>60</string>
+  </array>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>StandardOutPath</key><string>/tmp/ai-usage-collector.log</string>
+  <key>StandardErrorPath</key><string>/tmp/ai-usage-collector.log</string>
+</dict>
+</plist>

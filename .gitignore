@@ -1,0 +1,8 @@
+firmware/include/secrets.h
+firmware/.pio/
+firmware/.vscode/
+__pycache__/
+*.log
+collector-rs/target/
+claude-wrapper/target/
+.DS_Store
