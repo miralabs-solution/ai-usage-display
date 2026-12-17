@@ -11,6 +11,7 @@ use std::process::{Command, Stdio};
 
 const LABEL: &str = "com.miralabs.ai-usage";
 const PORT: u16 = 8765;
+const COLLECTOR_LOG: &str = "/tmp/ai-usage-collector.log";
 
 // ------------------------------------------------------------------ plumbing
 
@@ -323,7 +324,7 @@ fn cmd_install(yes: bool, flash: bool, text_only_logos: bool) -> io::Result<i32>
             print_providers(&v);
         }
         None => {
-            bad("collector did not answer; see /tmp/ai-usage-collector.log");
+            bad(format!("collector did not answer; see {COLLECTOR_LOG}"));
             return Ok(1);
         }
     }
@@ -446,7 +447,7 @@ fn cmd_status() -> io::Result<i32> {
 }
 
 fn cmd_uninstall(yes: bool) -> io::Result<i32> {
-    if !confirm("Remove the agent, both binaries and ~/.cache/ai-usage?", yes) {
+    if !confirm("Remove the agent, the binaries, ~/.cache/ai-usage and the collector log?", yes) {
         say("Nothing removed.");
         return Ok(0);
     }
@@ -467,6 +468,12 @@ fn cmd_uninstall(yes: bool) -> io::Result<i32> {
     if cache.exists() {
         std::fs::remove_dir_all(&cache)?;
         ok(format!("removed {}", cache.display()));
+    }
+    // The agent writes this one: StandardOutPath in the plist points at it.
+    let log = PathBuf::from(COLLECTOR_LOG);
+    if log.exists() {
+        std::fs::remove_file(&log)?;
+        ok(format!("removed {}", log.display()));
     }
     // The statusLine entry points at a binary this command just deleted. Leaving it would make
     // Claude Code run a missing command on every refresh, so offer to take back what we added.
@@ -491,7 +498,7 @@ fn cmd_logs(board: bool) -> io::Result<i32> {
     let path = if board {
         home().join(".cache/ai-usage/board.log")
     } else {
-        PathBuf::from("/tmp/ai-usage-collector.log")
+        PathBuf::from(COLLECTOR_LOG)
     };
     if !path.exists() {
         bad(format!("{} does not exist yet", path.display()));
