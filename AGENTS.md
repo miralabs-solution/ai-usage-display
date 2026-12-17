@@ -35,11 +35,24 @@ If `cargo` is missing from `PATH` but present under rustup, prepend
 
 ## Steps
 
-### 1. Build and install the collector
+### 0. Check the machine first
 
 ```sh
-./install.sh
+./install.sh --help
 ```
+
+Once anything is built you can also run `ai-usage doctor`, which checks macOS, cargo, pio, the
+provider CLIs, the serial port and what is already installed, and changes nothing.
+
+### 1. Install
+
+```sh
+./install.sh --yes          # add --text-only-logos for a board that will be given away
+```
+
+This builds the collector, installs it, starts the launchd agent, flashes the board and sets the
+Claude `statusLine` (backing the settings file up first). `--yes` is what makes it
+non-interactive; without it, it stops to ask about the settings file and you cannot answer.
 
 Verify, and do not continue until this returns JSON:
 
@@ -62,13 +75,14 @@ the install — report which ones are live and move on.
 
 ### 2. Flash the firmware
 
-Confirm the port with the user, then:
+`install.sh` already does this. Re-flash on its own with:
 
 ```sh
-cd firmware && pio run -t upload
+ai-usage flash                      # --text-only-logos for a board meant for someone else
 ```
 
-Use `PLATFORMIO_BUILD_FLAGS="-DTEXT_ONLY_LOGOS=1"` if the board is for someone else.
+It refuses to run when no serial device is present, so it cannot flash the wrong thing by
+accident. Confirm with the user which port is the board if more than one is listed.
 
 ### 3. Live Claude Code numbers (ask first)
 
@@ -101,7 +115,7 @@ evidence of a problem; `usb: connected` in the collector log plus a fresh `gener
 |---|---|
 | A provider is `"ok": false` | That CLI is missing or signed out. Expected, not fatal |
 | `CLAUDE` is `ok` but `updated_at` is old | Claude Code has not run recently. Correct behaviour, not a bug |
-| `pio run -t upload` cannot open the port | Cable is charge-only, or another program holds the port. The collector releases it automatically during upload |
+| flashing cannot open the port | Cable is charge-only, or another program holds the port. The collector releases it automatically during upload |
 | Board shows the WiFi setup screen | No network saved. It closes by itself once USB data arrives. WiFi is not required |
 | Blank screen or inverted colours | Board uses an ST7789 panel. See the flag swap in INSTALL.md |
 

@@ -4,6 +4,7 @@ The Mac side of the AI usage display, in Rust. The firmware is C++ and lives in 
 
 | Binary | Installed as | What it does |
 |---|---|---|
+| `ai-usage` | `~/.local/bin/ai-usage` | The CLI: install, doctor, status, flash, logs, uninstall |
 | `collector` | `~/.local/bin/ai-usage-collector` | Reads the three providers, serves `/usage.json`, pushes `@U` lines over USB, advertises `_ai-usage._tcp` |
 | `claude-statusline` | `~/.local/bin/claude-statusline` | Claude Code `statusLine` command; writes only the rate limits to `~/.cache/ai-usage/claude-rate-limits.json` |
 
@@ -15,7 +16,7 @@ cargo build --release
 cargo test --release
 ```
 
-`../install.sh` does this and wires up launchd. `cargo` may not be on `PATH`; rustup's shims
+`../install.sh` builds this and hands over to `ai-usage install`, which wires up launchd. `cargo` may not be on `PATH`; rustup's shims
 are often in `/opt/homebrew/opt/rustup/bin`.
 
 ## Layout
@@ -27,6 +28,7 @@ are often in `/opt/homebrew/opt/rustup/bin`.
 | `src/usb.rs` | The serial link to the display (termios, DTR/RTS released so it cannot reset the board) |
 | `src/bin/collector.rs` | Arguments, threads, HTTP server, mDNS advert |
 | `src/bin/claude-statusline.rs` | The status-line command |
+| `src/bin/ai-usage.rs` | The CLI; the only part that writes outside the repo |
 | `src/util.rs` | Small shared helpers |
 
 ## Behaviour worth knowing

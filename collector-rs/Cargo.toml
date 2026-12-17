@@ -13,6 +13,10 @@ name = "claude-statusline"
 path = "src/bin/claude-statusline.rs"
 
 [[bin]]
+name = "ai-usage"
+path = "src/bin/ai-usage.rs"
+
+[[bin]]
 name = "collector"
 path = "src/bin/collector.rs"
 

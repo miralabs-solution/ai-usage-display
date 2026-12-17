@@ -26,68 +26,37 @@ git clone https://github.com/miralabs-solution/ai-usage-display
 cd ai-usage-display
 ```
 
-## 2. Install the collector
+## 2. Run it
+
+Plug the board in first, then:
 
 ```sh
 ./install.sh
 ```
 
-This builds two binaries into `~/.local/bin`, writes a launchd agent into
-`~/Library/LaunchAgents`, and starts it. It needs no `sudo` and touches nothing else.
+That is the whole thing. It builds the collector, installs it into `~/.local/bin`, starts it as
+a launchd agent, flashes the board, and asks you once before adding a `statusLine` entry to
+`~/.claude/settings.json` (it writes a backup first). No `sudo` anywhere.
 
-Check it:
+Add `--yes` to accept every default without being asked, or `--text-only-logos` to build the
+firmware with plain coloured dots instead of the provider marks — do that for a board you are
+giving away or selling.
 
-```sh
-curl -s localhost:8765/usage.json
-```
-
-You should get JSON with a `providers` array. A provider you are not signed in to shows
-`"ok": false` — that is fine, the others still work.
-
-## 3. Turn on live Claude Code numbers
-
-This step is manual on purpose: it edits your own Claude Code settings.
-
-Back up first, then add the `statusLine` entry to `~/.claude/settings.json`:
+If you would rather see what it would touch before running it:
 
 ```sh
-cp ~/.claude/settings.json ~/.claude/settings.json.backup
+./install.sh --help   # or, once installed: ai-usage doctor
 ```
 
-```json
-{
-  "statusLine": { "type": "command", "command": "/Users/YOU/.local/bin/claude-statusline" }
-}
-```
+`ai-usage doctor` checks macOS, the build tools, which provider CLIs you have, whether the board
+is plugged in and whether anything is installed yet. It changes nothing.
 
-Use your real home path — launchd and Claude Code do not expand `~` here. The command writes
-only the rate-limit percentages to `~/.cache/ai-usage/claude-rate-limits.json` and prints a
-normal status line.
-
-Without this step Claude still works, from `~/.claude.json`, but updates less often.
-
-## 4. Flash the board
-
-Plug the board in, then:
-
-```sh
-cd firmware
-pio run -t upload
-```
-
-The first build downloads the ESP32 toolchain and takes a few minutes. The collector lets go of
-the serial port by itself during the upload and takes it back afterwards.
-
-To sell or give the board away, build without the provider marks:
-
-```sh
-PLATFORMIO_BUILD_FLAGS="-DTEXT_ONLY_LOGOS=1" pio run -t upload
-```
-
-## 5. Done
+## 3. Done
 
 The screen should show your cards within a few seconds, with a green plug icon in the top right
 meaning data is arriving over USB. There is nothing else to set up — **WiFi is optional**.
+
+Check it any time with `ai-usage status`.
 
 If you want the screen somewhere away from the Mac: hold a finger on the screen for 3 seconds,
 join `MiraLabs-Setup` from a phone (the password is shown on the screen), and pick your 2.4 GHz
@@ -104,8 +73,9 @@ just flashed by something else, unplug and replug it.
 panel. In `firmware/platformio.ini`, swap `-DILI9341_2_DRIVER=1` for
 `-DST7789_DRIVER=1 -DTFT_INVERSION_ON=1` and flash again.
 
-**`curl localhost:8765` refuses the connection** — look at `/tmp/ai-usage-collector.log`. If the
-agent did not start: `launchctl load ~/Library/LaunchAgents/com.miralabs.ai-usage.plist`.
+**Nothing on the screen / want to know what is wrong** — `ai-usage status` first, then
+`ai-usage doctor`. For the collector's own log, `ai-usage logs`; for what the board prints back,
+`ai-usage logs --board`.
 
 **A card says "data N m old"** — that provider has not reported recently. For Claude this is
 normal when you have not used it for a while: the quota cannot change while nothing is running.

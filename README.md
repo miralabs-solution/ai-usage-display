@@ -24,17 +24,30 @@ an optional extra.
 
 ## Install
 
+Plug the board in, then:
+
 ```sh
 git clone https://github.com/miralabs-solution/ai-usage-display
 cd ai-usage-display
-./install.sh                      # builds the collector and starts it
-cd firmware && pio run -t upload  # flashes the board
+./install.sh
+```
+
+That is the whole install: it builds the collector, starts it as a background service, flashes
+the board and asks once before touching your Claude Code settings. Add `--yes` to answer every
+question with its safe default and leave it unattended.
+
+Afterwards the same tool manages it:
+
+```sh
+ai-usage status      # is it running, and what is it showing?
+ai-usage doctor      # check this machine; changes nothing
+ai-usage flash       # re-flash the board
+ai-usage logs        # follow the collector log (--board for the board's own)
+ai-usage uninstall   # remove everything it installed
 ```
 
 Full walkthrough with troubleshooting: **[INSTALL.md](INSTALL.md)**.
-Installing with a coding agent (Claude Code, Codex, Cursor): **[AGENTS.md](AGENTS.md)**.
-
-`./uninstall.sh` removes everything it installed.
+Installing with a coding agent: **[AGENTS.md](AGENTS.md)**.
 
 ## Using it
 
