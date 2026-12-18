@@ -62,6 +62,28 @@ If you want the screen somewhere away from the Mac: hold a finger on the screen 
 join `MiraLabs-Setup` from a phone (the password is shown on the screen), and pick your 2.4 GHz
 network. The board finds the collector by itself over mDNS.
 
+## Optional: Claude Code inside VS Code
+
+`install` reads Claude's quota through a statusLine command, which Claude Code runs in a
+terminal. If you work in the VS Code extension instead, that command may not run, and the
+Claude card goes stale between terminal sessions.
+
+`claude-wrapper/` is for that case. It starts Claude Code on the extension's behalf, passes
+everything through untouched, and keeps only the quota windows it sees — the same file the
+statusLine writes. Set it up by hand:
+
+```sh
+cargo build --release --manifest-path claude-wrapper/Cargo.toml
+install -m 755 claude-wrapper/target/release/claude-usage-wrapper ~/.local/bin/
+```
+
+Then in VS Code settings set `claudeCode.claudeProcessWrapper` to the full path
+(`/Users/<you>/.local/bin/claude-usage-wrapper`) and reload the window.
+
+`ai-usage uninstall` leaves this binary where it is, because it did not put it there: deleting
+it would leave VS Code pointing at nothing and unable to start Claude Code. To undo it, clear
+that setting first, then delete the binary.
+
 ## Troubleshooting
 
 **`pio: command not found`** — `brew install platformio`, then open a new terminal.

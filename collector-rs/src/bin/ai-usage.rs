@@ -486,12 +486,21 @@ fn cmd_uninstall(yes: bool) -> io::Result<i32> {
         plist_path(),
         bin_dir().join("ai-usage-collector"),
         bin_dir().join("claude-statusline"),
-        bin_dir().join("claude-usage-wrapper"),
     ] {
         if f.exists() {
             std::fs::remove_file(&f)?;
             ok(format!("removed {}", f.display()));
         }
+    }
+    // install never places this one: it is set up by hand, and VS Code is pointed at it by
+    // hand too. Deleting it would leave that setting aimed at nothing and VS Code unable to
+    // start Claude Code, with no hint as to why.
+    let wrapper = bin_dir().join("claude-usage-wrapper");
+    if wrapper.exists() {
+        say(&format!(
+            "left {} alone: install did not put it there. Remove it yourself if you also \n   clear claudeCode.claudeProcessWrapper in VS Code.",
+            wrapper.display()
+        ));
     }
     let cache = home().join(".cache/ai-usage");
     if cache.exists() {
