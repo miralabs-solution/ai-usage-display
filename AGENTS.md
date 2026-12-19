@@ -105,6 +105,13 @@ of the quota it reports.
 
 ## How to verify the whole thing works
 
+The probe's own logic (parsing a `rate_limit_event`, merging the cache file, the rate-limit
+gate) has unit tests that never start `claude`:
+
+```sh
+cd collector-rs && cargo test
+```
+
 ```sh
 curl -s localhost:8765/usage.json | python3 -c 'import json,sys,time
 d=json.load(sys.stdin); now=int(time.time())
