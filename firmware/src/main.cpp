@@ -145,9 +145,11 @@ int detailIdx = 0;
 uint32_t lastTouchMs = 0;
 
 // Refresh button. The board cannot read the CLIs itself, so the button only *asks* the
-// Mac; `refreshAskedMs` keeps the icon lit until data newer than `refreshBaseAt` arrives
-// or the wait times out.
-static const int REFRESH_CX = 160;  // centred in the header, between date and clock
+// Mac; `refreshAskedMs` keeps the footer saying so until data newer than `refreshBaseAt`
+// arrives or the wait times out. The button is the "updated HH:MM" corner itself: that
+// time is exactly what a refresh changes, so the tap and its result are in one place.
+static const int FOOTER_Y = 216;    // top of the footer strip
+static const int REFRESH_X = 190;   // taps right of this, in that strip, ask for one
 static const uint32_t REFRESH_WAIT_MS = 12 * 1000;
 static uint32_t refreshAskedMs = 0;
 static long refreshBaseAt = 0;
@@ -277,14 +279,6 @@ static void drawRing(int cx, int cy, int r, int thick, int used, uint16_t fg, ui
   }
 }
 
-// Refresh glyph: a ring with a gap at the top right and an arrow head in the gap.
-static void drawRefresh(int cx, int cy, uint16_t c, uint16_t bg) {
-  g->drawCircle(cx, cy, 6, c);
-  g->drawCircle(cx, cy, 7, c);
-  g->fillRect(cx, cy - 9, 11, 7, bg);  // the gap
-  g->fillTriangle(cx + 1, cy - 9, cx + 8, cy - 9, cx + 4, cy - 2, c);
-}
-
 // Corners: date (top left), time + WiFi icon (top right), "by MiraLabs" (bottom left),
 // update time (bottom right). Same font, size and colour in all four.
 static void drawHeader() {
@@ -310,7 +304,6 @@ static void drawHeader() {
     g->setTextDatum(ML_DATUM);
     if (!onDetail()) {
       g->drawString(date, 10, 16);
-      drawRefresh(REFRESH_CX, 15, refreshBusy() ? C_OK : C_STALE, C_BG);
     } else {
       g->drawWideLine(18, 10, 12, 16, 2, C_CORNER, C_BG);  // back chevron
       g->drawWideLine(12, 16, 18, 22, 2, C_CORNER, C_BG);
@@ -322,7 +315,7 @@ static void drawHeader() {
 }
 
 static void drawFooter() {
-  region(0, 216, 320, 24, [] {
+  region(0, FOOTER_Y, 320, 24, [] {
     useFont(NotoSans14);
     g->setTextColor(C_CORNER, C_BG);
     g->setTextDatum(ML_DATUM);
@@ -335,6 +328,11 @@ static void drawFooter() {
       localtime_r(&t, &tm);
       strftime(buf, sizeof buf, screen == DETAIL ? "data from %H:%M" : "updated %H:%M", &tm);
     }
+    // This corner is also the refresh button on the overview, so it says when it is
+    // waiting on one: the answer lands in this very string.
+    bool busy = !onDetail() && refreshBusy();
+    if (busy) strcpy(buf, "refreshing...");
+    g->setTextColor(busy ? C_OK : C_CORNER, C_BG);
     g->setTextDatum(MR_DATUM);
     g->drawString(buf, 310, 12);
   });
@@ -839,7 +837,7 @@ static void askRefresh() {
   refreshBaseAt = newestUpdatedAt();
   if (usbActive()) Serial.println("@R");
   else askRefreshOverHttp();
-  drawHeader();
+  drawFooter();
 }
 
 // -------------------------------------------------------------------- touch
@@ -861,7 +859,7 @@ static void show(Screen next) {
 
 
 static void onTap(int x, int y) {
-  if (!onDetail() && y < CARD_Y && x >= REFRESH_CX - 25 && x <= REFRESH_CX + 25) {  // refresh
+  if (!onDetail() && y >= FOOTER_Y && x >= REFRESH_X) {  // the "updated" corner: refresh
     askRefresh();
     return;
   }
@@ -986,12 +984,12 @@ void setup() {
 void loop() {
   handleTouch();
 
-  // The refresh icon lights on the tap and goes out on the answer (or on the timeout,
+  // The footer says "refreshing..." from the tap until the answer (or until the timeout,
   // which is the case this catches: no new data arrived to trigger a redraw).
   static bool wasRefreshBusy = false;
   if (refreshBusy() != wasRefreshBusy) {
     wasRefreshBusy = refreshBusy();
-    drawHeader();
+    drawFooter();
   }
 
   static bool wasUsb = false;  // across loops, to catch USB going quiet

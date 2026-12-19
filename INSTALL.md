@@ -100,12 +100,12 @@ panel. In `firmware/platformio.ini`, swap `-DILI9341_2_DRIVER=1` for
 `ai-usage logs --board`.
 
 **A card says "data N m old"** — that provider has not reported recently. For Claude the
-collector normally refreshes this by itself at 25 minutes, and the refresh icon at the top of
-the screen (or `ai-usage refresh`) asks for it on the spot; if neither helps, check you are
+collector normally refreshes this by itself at 25 minutes, and tapping the `updated` time in
+the bottom right (or `ai-usage refresh`) asks for it on the spot; if neither helps, check you are
 still signed in with `claude`. For Codex or Antigravity, check you are still signed in to that
 CLI.
 
-**The refresh icon lights up but nothing changes** — `ai-usage logs` says why. A probe needs
+**The footer says `refreshing...` but nothing changes** — `ai-usage logs` says why. A probe needs
 the network and a signed-in Claude Code; after one fails the collector waits ten minutes before
 trying again.
 

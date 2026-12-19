@@ -61,9 +61,9 @@ Installing with a coding agent: **[AGENTS.md](AGENTS.md)**.
   If WiFi is out of range the board just keeps using USB.
 - **Tap a card** for its detail screen (5-hour and weekly rings, reset times). Tap again, or
   wait a minute, to go back.
-- **Tap the refresh icon** at the top of the screen to pull a fresh Claude number (see
-  [below](#keeping-the-claude-number-fresh)). It lights up until the answer lands, about three
-  seconds. `ai-usage refresh` does the same from the Mac.
+- **Tap the `updated` time** in the bottom right to pull a fresh Claude number (see
+  [below](#keeping-the-claude-number-fresh)). It says `refreshing...` until the answer lands,
+  about three seconds. `ai-usage refresh` does the same from the Mac.
 
 ## Where the numbers come from
 
@@ -93,7 +93,7 @@ and the number stops moving.
 So the collector can **probe**: one headless Claude Code turn whose only purpose is the
 `rate_limit_event` it prints. It runs
 
-- when you **tap the refresh icon** on the display — which sends `@R` up the USB serial line,
+- when you **tap the `updated` time** on the display — which sends `@R` up the USB serial line,
   or `GET /refresh` over WiFi — or when you run `ai-usage refresh`, and
 - by itself once the number is **25 minutes old**, just before the card would grey out.
 
