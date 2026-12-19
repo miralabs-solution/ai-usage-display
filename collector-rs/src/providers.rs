@@ -58,7 +58,9 @@ pub fn statusline_file() -> PathBuf {
     home().join(".cache/ai-usage/claude-rate-limits.json")
 }
 
-/// Written by `claude-statusline` on every Claude Code status refresh (live).
+/// Written by whichever of the three saw the quota last: `claude-statusline` in the CLI,
+/// `claude-wrapper` in VS Code, or a probe (see probe.rs). `via` says which; older files
+/// have no `via` and came from the statusline.
 fn claude_from_statusline() -> io::Result<Value> {
     let d = read_json(&statusline_file())?;
     let rl = obj(&d, "rate_limits");
@@ -70,7 +72,7 @@ fn claude_from_statusline() -> io::Result<Value> {
         "updated_at": d.get("captured_at").cloned().unwrap_or(Value::Null),
         "five_hour": window(num(fh, "used_percentage"), to_epoch(fh.get("resets_at"))),
         "weekly": window(num(sd, "used_percentage"), to_epoch(sd.get("resets_at"))),
-        "source": "statusline",
+        "source": d.get("via").and_then(Value::as_str).unwrap_or("statusline"),
     }))
 }
 

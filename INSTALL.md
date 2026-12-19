@@ -99,9 +99,15 @@ panel. In `firmware/platformio.ini`, swap `-DILI9341_2_DRIVER=1` for
 `ai-usage doctor`. For the collector's own log, `ai-usage logs`; for what the board prints back,
 `ai-usage logs --board`.
 
-**A card says "data N m old"** — that provider has not reported recently. For Claude this is
-normal when you have not used it for a while: the quota cannot change while nothing is running.
-For Codex or Antigravity, check you are still signed in to that CLI.
+**A card says "data N m old"** — that provider has not reported recently. For Claude the
+collector normally refreshes this by itself at 25 minutes, and tapping the `updated` time in
+the bottom right (or `ai-usage refresh`) asks for it on the spot; if neither helps, check you are
+still signed in with `claude`. For Codex or Antigravity, check you are still signed in to that
+CLI.
+
+**The footer says `refreshing...` but nothing changes** — `ai-usage logs` says why. A probe needs
+the network and a signed-in Claude Code; after one fails the collector waits ten minutes before
+trying again.
 
 **Taps land in the wrong place** — touch panels vary. Taps are logged over serial
 (`tail -f ~/.cache/ai-usage/board.log`); adjust `TS_MINX / TS_MAXX / TS_MINY / TS_MAXY` in

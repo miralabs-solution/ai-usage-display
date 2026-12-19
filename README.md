@@ -13,8 +13,9 @@ on your Mac. The board plugs into the Mac over USB and **works with no network a
 an optional extra.
 
 > Unofficial. Not affiliated with, endorsed by or supported by Anthropic, OpenAI or Google.
-> It reads what the official CLIs already keep on your own machine. No API keys, and nothing
-> leaves your Mac.
+> It reads what the official CLIs already keep on your own machine. No API keys. The one
+> thing that goes out is the Claude refresh probe described below, and only when you ask for
+> it or the number has gone stale.
 
 ## What you need
 
@@ -60,6 +61,9 @@ Installing with a coding agent: **[AGENTS.md](AGENTS.md)**.
   If WiFi is out of range the board just keeps using USB.
 - **Tap a card** for its detail screen (5-hour and weekly rings, reset times). Tap again, or
   wait a minute, to go back.
+- **Tap the `updated` time** in the bottom right to pull a fresh Claude number (see
+  [below](#keeping-the-claude-number-fresh)). It says `refreshing...` until the answer lands,
+  about three seconds. `ai-usage refresh` does the same from the Mac.
 
 ## Where the numbers come from
 
@@ -79,9 +83,26 @@ an error — nothing is wrong, there is just nothing to show:
 A provider that *is* installed but failed shows `ERR` in amber instead, because that one is
 worth looking into. `ai-usage status` prints the reason either way.
 
-Claude only reports its quota **while Claude Code is running**, so that card goes grey and says
-"data N m old" after a quiet spell. The number is still correct — it cannot change while nothing
-is running. Codex and Antigravity are polled every 60 seconds.
+### Keeping the Claude number fresh
+
+Codex and Antigravity have a CLI that answers at any time, so they are simply polled every 60
+seconds. Claude has none: it reports its quota only **while Claude Code is running**, from the
+CLI's status line or the VS Code wrapper. Switch between the two, or stop using it for a while,
+and the number stops moving.
+
+So the collector can **probe**: one headless Claude Code turn whose only purpose is the
+`rate_limit_event` it prints. It runs
+
+- when you **tap the `updated` time** on the display — which sends `@R` up the USB serial line,
+  or `GET /refresh` over WiFi — or when you run `ai-usage refresh`, and
+- by itself once the number is **25 minutes old**, just before the card would grey out.
+
+A probe is Haiku with no tools and no MCP servers: about 800 cached input tokens, 4 output
+tokens and 2.5 seconds, costing under 0.01 percentage points of the quota it is measuring.
+Probes are rate limited to one a minute, and one per ten minutes after a failure, so tapping
+the button repeatedly costs nothing. It needs a signed-in Claude Code, and it is the only part
+of this project that uses the network for anything but the LAN. The `source` field in
+`/usage.json` says where the current number came from: `statusline`, `vscode` or `probe`.
 
 ## Security
 
@@ -89,8 +110,15 @@ is running. Codex and Antigravity are polled every 60 seconds.
   CLI handles its own authentication; the collector only reads what those tools already keep
   on your machine, and takes the quota fields alone — the Claude reader skips the account id
   sitting next to them in the same file.
-- **Nothing is sent anywhere.** The collector talks to localhost, your LAN and the USB cable.
-  There is no telemetry, no upload, no outbound request of any kind.
+- **Nothing is sent anywhere, with one exception you control.** The collector talks to
+  localhost, your LAN and the USB cable. There is no telemetry and no upload. The exception is
+  the [Claude refresh probe](#keeping-the-claude-number-fresh): it runs `claude` itself, which
+  reaches Anthropic the same way your own session does, with your own sign-in. It sends the
+  word "hi" and keeps nothing but the rate-limit numbers. Nothing about your machine, your
+  files or your usage goes with it.
+- **`/refresh` only asks for a probe.** It takes no input, returns whether one started, and is
+  rate limited to one a minute whoever calls it — the display, `ai-usage refresh`, or anything
+  else on your LAN. It cannot be used to make the collector run anything else.
 - **`/usage.json` has no authentication** and binds to all interfaces so the board can reach it
   over WiFi. It carries quota percentages and reset times, nothing else. If you only ever use
   USB, run the collector with `--host 127.0.0.1` and nothing is exposed at all.

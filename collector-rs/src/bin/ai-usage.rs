@@ -475,6 +475,24 @@ fn cmd_status() -> io::Result<i32> {
     Ok(0)
 }
 
+/// The refresh button on the display, without the display. The collector decides whether
+/// to act: probes are rate limited, so this is cheap to call and may answer "not now".
+fn cmd_refresh() -> io::Result<i32> {
+    let Ok(body) = run(
+        "/usr/bin/curl",
+        &["-fsS", "-m", "10", &format!("http://localhost:{PORT}/refresh")],
+    ) else {
+        bad("collector is not answering on localhost:8765");
+        return Ok(1);
+    };
+    if body.contains("true") {
+        ok("probe started — the number lands in a few seconds");
+    } else {
+        warn("not now: a probe just ran, or one is still running (one a minute)");
+    }
+    Ok(0)
+}
+
 fn cmd_uninstall(yes: bool) -> io::Result<i32> {
     if !confirm("Remove the agent, the binaries, ~/.cache/ai-usage and the collector log?", yes) {
         say("Nothing removed.");
@@ -557,6 +575,7 @@ COMMANDS:
     flash         Build and upload the firmware to the board
     erase         Wipe the board, saved WiFi included — do this before giving one away
     status        Is it running, and what is it showing?
+    refresh       Ask the collector for a fresh Claude number (same as the button)
     logs          Follow the collector log (--board for the board's own log)
     uninstall     Remove everything it installed
 
@@ -584,6 +603,7 @@ fn main() {
         "flash" => cmd_flash(has("--text-only-logos")),
         "erase" => cmd_erase(yes),
         "status" => cmd_status(),
+        "refresh" => cmd_refresh(),
         "logs" => cmd_logs(has("--board")),
         "uninstall" => cmd_uninstall(yes),
         other => {

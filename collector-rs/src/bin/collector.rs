@@ -1,6 +1,9 @@
 //! AI usage collector.
 //!
 //! GET /usage.json   -> {"generated_at": epoch, "providers": [...]}
+//! GET /refresh      -> {"started": bool} — ask for a Claude probe (see probe.rs). The
+//!                      display's refresh button calls this when it is on WiFi; over USB
+//!                      it sends "@R" up the serial port instead.
 //!
 //! Advertised on the LAN as mDNS service _ai-usage._tcp (macOS dns-sd), so the display
 //! finds this Mac without a configured address. Also pushed over USB serial.
@@ -9,6 +12,7 @@
 //! percentages, reset times and this Mac's load — no tokens and nothing identifying.
 
 use ai_usage_collector::collector::Collector;
+use ai_usage_collector::probe;
 use ai_usage_collector::providers::{fix_path, which};
 use ai_usage_collector::usb::usb_loop;
 use ai_usage_collector::util::logln;
@@ -104,6 +108,9 @@ fn main() {
         let c = Arc::clone(&c);
         std::thread::spawn(move || loop {
             c.refresh();
+            // Claude has no CLI to ask, so the only way to keep it current while no
+            // session is running is to probe for it.
+            probe::auto_if_stale();
             std::thread::sleep(Duration::from_secs(args.interval));
         });
     }
@@ -134,6 +141,7 @@ fn main() {
         let path = req.url().split('?').next().unwrap_or("").to_string();
         let body = match path.as_str() {
             "/usage.json" | "/" => Some(c.snapshot()),
+            "/refresh" => Some(format!("{{\"started\":{}}}", probe::request("http")).into_bytes()),
             _ => None,
         };
         // A client dropping mid-request is normal on a weak link; nothing to report.
