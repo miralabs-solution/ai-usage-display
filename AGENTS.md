@@ -96,6 +96,13 @@ Propose adding to `~/.claude/settings.json`, with `$HOME` expanded to the real p
 Back the file up before writing. If the user declines, say that Claude data will come from
 `~/.claude.json` instead and update less often. This is a working setup, not a broken one.
 
+Either way the collector also **probes** for the Claude number when it has gone stale, and
+when the user taps the refresh icon on the display or runs `ai-usage refresh`. A probe runs
+one tiny headless `claude` turn (Haiku, no tools) purely for the rate-limit event it prints.
+It is the only outbound request this project makes. Do not raise its rate (one a minute, ten
+minutes after a failure) and do not call it on a loop to "test" it: each probe spends a little
+of the quota it reports.
+
 ## How to verify the whole thing works
 
 ```sh
@@ -115,7 +122,8 @@ evidence of a problem; `usb: connected` in the collector log plus a fresh `gener
 | Symptom | Meaning |
 |---|---|
 | A provider is `"ok": false` | That CLI is missing or signed out. Expected, not fatal |
-| `CLAUDE` is `ok` but `updated_at` is old | Claude Code has not run recently. Correct behaviour, not a bug |
+| `CLAUDE` is `ok` but `updated_at` is old | Claude Code has not run recently, and no probe has succeeded yet. Try `ai-usage refresh`; if it stays old, `ai-usage logs` gives the reason |
+| `ai-usage refresh` says "not now" | A probe ran in the last minute, or one is in flight. Working as intended; wait |
 | flashing cannot open the port | Cable is charge-only, or another program holds the port. The collector releases it automatically during upload |
 | Board shows the WiFi setup screen | No network saved. It closes by itself once USB data arrives. WiFi is not required |
 | Blank screen or inverted colours | Board uses an ST7789 panel. See the flag swap in INSTALL.md |

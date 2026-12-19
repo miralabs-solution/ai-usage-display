@@ -144,6 +144,20 @@ static bool onDetail() { return screen == DETAIL; }
 int detailIdx = 0;
 uint32_t lastTouchMs = 0;
 
+// Refresh button. The board cannot read the CLIs itself, so the button only *asks* the
+// Mac; `refreshAskedMs` keeps the icon lit until data newer than `refreshBaseAt` arrives
+// or the wait times out.
+static const int REFRESH_CX = 160;  // centred in the header, between date and clock
+static const uint32_t REFRESH_WAIT_MS = 12 * 1000;
+static uint32_t refreshAskedMs = 0;
+static long refreshBaseAt = 0;
+static bool refreshBusy() { return refreshAskedMs && millis() - refreshAskedMs < REFRESH_WAIT_MS; }
+static long newestUpdatedAt() {
+  long newest = 0;
+  for (int i = 0; i < providerCount; i++) newest = max(newest, providers[i].updatedAt);
+  return newest;
+}
+
 TFT_eSprite spr(&tft);
 TFT_eSPI *g = &tft;  // current drawing target
 
@@ -263,6 +277,14 @@ static void drawRing(int cx, int cy, int r, int thick, int used, uint16_t fg, ui
   }
 }
 
+// Refresh glyph: a ring with a gap at the top right and an arrow head in the gap.
+static void drawRefresh(int cx, int cy, uint16_t c, uint16_t bg) {
+  g->drawCircle(cx, cy, 6, c);
+  g->drawCircle(cx, cy, 7, c);
+  g->fillRect(cx, cy - 9, 11, 7, bg);  // the gap
+  g->fillTriangle(cx + 1, cy - 9, cx + 8, cy - 9, cx + 4, cy - 2, c);
+}
+
 // Corners: date (top left), time + WiFi icon (top right), "by MiraLabs" (bottom left),
 // update time (bottom right). Same font, size and colour in all four.
 static void drawHeader() {
@@ -288,6 +310,7 @@ static void drawHeader() {
     g->setTextDatum(ML_DATUM);
     if (!onDetail()) {
       g->drawString(date, 10, 16);
+      drawRefresh(REFRESH_CX, 15, refreshBusy() ? C_OK : C_STALE, C_BG);
     } else {
       g->drawWideLine(18, 10, 12, 16, 2, C_CORNER, C_BG);  // back chevron
       g->drawWideLine(12, 16, 18, 22, 2, C_CORNER, C_BG);
@@ -742,6 +765,7 @@ static bool fetchUsage() {
 
 static void applyUsage(JsonVariantConst doc) {
   generatedAt = doc["generated_at"] | 0L;
+  bool wasBusy = refreshBusy();
   providerCount = 0;
   for (JsonVariantConst p : doc["providers"].as<JsonArrayConst>()) {
     if (providerCount >= MAX_PROVIDERS) break;
@@ -754,6 +778,9 @@ static void applyUsage(JsonVariantConst doc) {
     readWindow(p["weekly"], dst.weekly);
   }
   haveData = true;
+  // The Mac answered with something newer than the moment the button was pressed: the
+  // refresh landed, so stop lighting the icon.
+  if (wasBusy && newestUpdatedAt() > refreshBaseAt) refreshAskedMs = 0;
 }
 
 // USB: the collector writes "@U {"t":epoch,"d":{...usage...}}" lines. Returns true when a
@@ -790,6 +817,31 @@ static bool readUsb() {
   return applied;
 }
 
+// ------------------------------------------------------------------ refresh
+// The button asks the Mac to go and look: on USB that is one line up the serial port
+// (the collector watches for "@R"), on WiFi the same request as GET /refresh. The Mac
+// decides whether to act — it rate limits probes, so a flurry of taps costs nothing.
+static bool askRefreshOverHttp() {
+  if (WiFi.status() != WL_CONNECTED) return false;
+  if (collectorPort == 0 && !findCollector()) return false;
+  HTTPClient http;
+  http.setConnectTimeout(2000);
+  http.setTimeout(3000);
+  if (!http.begin(collectorIp.toString(), collectorPort, "/refresh")) return false;
+  int code = http.GET();
+  http.end();
+  Serial.printf("refresh over wifi: HTTP %d\n", code);
+  return code == 200;
+}
+
+static void askRefresh() {
+  refreshAskedMs = millis();
+  refreshBaseAt = newestUpdatedAt();
+  if (usbActive()) Serial.println("@R");
+  else askRefreshOverHttp();
+  drawHeader();
+}
+
 // -------------------------------------------------------------------- touch
 // Raw range -> screen. Tune these if taps land in the wrong place (raw values are logged).
 static const int TS_MINX = 200, TS_MAXX = 3700, TS_MINY = 240, TS_MAXY = 3800;
@@ -809,6 +861,10 @@ static void show(Screen next) {
 
 
 static void onTap(int x, int y) {
+  if (!onDetail() && y < CARD_Y && x >= REFRESH_CX - 25 && x <= REFRESH_CX + 25) {  // refresh
+    askRefresh();
+    return;
+  }
   switch (screen) {
     case OVERVIEW:
       if (!haveData || providerCount == 0 || y < CARD_Y) return;
@@ -929,6 +985,14 @@ void setup() {
 
 void loop() {
   handleTouch();
+
+  // The refresh icon lights on the tap and goes out on the answer (or on the timeout,
+  // which is the case this catches: no new data arrived to trigger a redraw).
+  static bool wasRefreshBusy = false;
+  if (refreshBusy() != wasRefreshBusy) {
+    wasRefreshBusy = refreshBusy();
+    drawHeader();
+  }
 
   static bool wasUsb = false;  // across loops, to catch USB going quiet
   bool gotUsb = readUsb();

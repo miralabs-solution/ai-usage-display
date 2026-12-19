@@ -7,6 +7,7 @@
 //! or reconnects.
 
 use crate::collector::Collector;
+use crate::probe;
 use crate::providers::home;
 use crate::util::logln;
 use std::fs::{self, File, OpenOptions};
@@ -16,6 +17,11 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 const PORT_PREFIXES: [&str; 3] = ["cu.usbserial-", "cu.wchusbserial", "cu.SLAB_USBtoUART"];
+
+/// The one line the board sends up: the refresh button on the display. Everything else it
+/// prints is boot and diagnostic chatter, which only goes to board.log.
+const CMD_REFRESH: &[u8] = b"@R";
+const MAX_CMD: usize = 64;
 
 pub fn cache_dir() -> PathBuf {
     home().join(".cache/ai-usage")
@@ -116,6 +122,8 @@ pub fn usb_loop(c: &Collector, every: f64) {
     let (mut last_send, mut opened_at) = (0.0f64, 0.0f64);
     // Rest of a line the port could not take at once (its buffer is ~1 KB).
     let mut pending: Vec<u8> = Vec::new();
+    // Rest of a line coming *up* from the board, reassembled across reads.
+    let mut rx: Vec<u8> = Vec::new();
     let mut buf = [0u8; 4096];
 
     loop {
@@ -125,6 +133,7 @@ pub fn usb_loop(c: &Collector, every: f64) {
                 logln("usb: paused for firmware upload");
             }
             if fd.is_none() && !usb_paused() {
+                rx.clear();
                 if let Some(p) = find_port() {
                     fd = Some(open_serial(&p)?);
                     logln(format!("usb: connected {}", p.display()));
@@ -147,12 +156,27 @@ pub fn usb_loop(c: &Collector, every: f64) {
                         }
                         let _ = f.write_all(&buf[..n]);
                     }
+                    for &b in &buf[..n] {
+                        if b == b'\n' || b == b'\r' {
+                            if rx.starts_with(CMD_REFRESH) {
+                                probe::request("display button");
+                            }
+                            rx.clear();
+                        } else if rx.len() < MAX_CMD {
+                            rx.push(b);
+                        }
+                    }
                 }
                 Err(e) if would_block(&e) => {}
                 Err(e) => return Err(e),
             }
 
             let now = crate::util::now_f64();
+            // A probe just landed: push it now rather than at the next tick, so the
+            // button on the display feels like it did something.
+            if probe::take_fresh() {
+                last_send = 0.0;
+            }
             if pending.is_empty() && now - opened_at > 2.0 && now - last_send >= every {
                 let mut line = format!("@U {{\"t\":{},\"d\":", now as i64).into_bytes();
                 line.extend_from_slice(&c.snapshot());
